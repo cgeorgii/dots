@@ -12,7 +12,7 @@
       "Skill(tricorder:tricorder)"
     ]
   },
-  "model": "claude-opus-5-5",
+  "model": "opus",
   "hooks": {
     "SessionStart": [
       {
@@ -77,17 +77,8 @@
       }
     ]
   },
-  "enabledPlugins": {
-    "tricorder@atelier": true
-  },
-  "extraKnownMarketplaces": {
-    "atelier": {
-      "source": {
-        "source": "directory",
-        "path": "/home/cgeorgii/code/tricorder"
-      }
-    }
-  },
+  "enabledPlugins": {},
+  "extraKnownMarketplaces": {},
   "alwaysThinkingEnabled": true,
   "effortLevel": "high",
   "promptSuggestionEnabled": false,
