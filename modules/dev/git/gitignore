@@ -39,3 +39,5 @@ task/task/*.data
 
 # Claude Code settings
 .claude/
+
+**/.claude/settings.local.json
