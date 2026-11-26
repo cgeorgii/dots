@@ -10,6 +10,18 @@
       "Bash(tricorder status)",
       "Bash(tricorder status --wait)",
       "Skill(tricorder:tricorder)"
+    ],
+    "deny": [
+      "Read(~/.*_history)",
+      "Read(~/.zsh_history)",
+      "Read(~/.bash_history)",
+      "Read(~/.psql_history)",
+      "Read(~/.ssh/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.password-store/**)",
+      "Read(~/.config/sops/**)",
+      "Read(~/.mozilla/**)",
+      "Read(~/.config/chromium/**)"
     ]
   },
   "model": "opus",
@@ -31,6 +43,17 @@
           {
             "type": "command",
             "command": "zellij-agent-status working"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.command // \"\"' | grep -qE '\\.[a-z_]+_history|HISTFILE' && { echo 'Blocked: this command names a shell or REPL history file. History is private; do not read it or work around this. Ask the user if you think you need it.' >&2; exit 2; } || exit 0"
           }
         ]
       }

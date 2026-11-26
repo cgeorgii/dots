@@ -19,5 +19,11 @@ User-specific preferences and behavioral guidelines for Claude Code across all p
 - Ask for user input on: architectural decisions, ambiguous requirements, user preference matters (styling, behavior)
 - Don't over-use for trivial decisions or when one option is clearly superior
 
+### Privacy
+- **Never read shell or REPL history** (`~/.zsh_history`, `~/.bash_history`, `~/.psql_history` and the like) unless explicitly asked, not even with a narrow grep
+- Never read SSH/GPG keys, the password store, sops age keys or browser profiles
+- Past Claude transcripts are fine for the current project and its worktrees; don't read transcripts of other projects unless asked
+- When looking for where something lives, search the code directories and ask before widening to the rest of the home directory
+
 ## User Context
 - Comfortable with NixOS and functional programming patterns
