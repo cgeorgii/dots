@@ -1,0 +1,13 @@
+diff --git a/zellij-client/src/lib.rs b/zellij-client/src/lib.rs
+index 06bdb16..69bae09 100644
+--- a/zellij-client/src/lib.rs
++++ b/zellij-client/src/lib.rs
+@@ -1382,7 +1382,7 @@ pub fn start_client(
+                     stdin_ansi_parser,
+                     explicitly_disable_kitty_keyboard_protocol,
+                     support_kitty_graphics_protocol,
+-                    !is_a_reconnect,
++                    true,
+                     Some(resize_sender),
+                 )
+             }

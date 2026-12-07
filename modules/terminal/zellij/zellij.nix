@@ -15,9 +15,18 @@ in
 
     let
       # Switching sessions blanks the screen until the new session draws, which
-      # it does in full on attach; keep the old screen up meanwhile, as tmux does
+      # it does in full on attach; keep the old screen up meanwhile, as tmux does.
+      #
+      # Each session is its own server, and only the attached one hears the
+      # terminal's light/dark reports, so a session switched to may hold a
+      # stale mode. Ask for it on every switch, not only at startup: a changed
+      # mode is passed on to the panes that listen (Claude Code), which then
+      # ask the terminal for its background while a client is there to answer.
       zellij = pkgs.zellij.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [ ./switch-session-no-clear.patch ];
+        patches = (old.patches or [ ]) ++ [
+          ./switch-session-no-clear.patch
+          ./switch-session-query-theme.patch
+        ];
       });
 
       zellij-autolock = pkgs.fetchurl {
