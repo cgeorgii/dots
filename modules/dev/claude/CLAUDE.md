@@ -26,5 +26,10 @@ User-specific preferences and behavioral guidelines for Claude Code across all p
 - Past Claude transcripts are fine for the current project and its worktrees; don't read transcripts of other projects unless asked
 - When looking for where something lives, search the code directories and ask before widening to the rest of the home directory
 
+### Terminal
+- The terminal is herdr (`herdr-app`), not tmux, zellij or workmux; inside it `$HC_TERMINAL_ID` is set
+- `hc --skill` documents terminals and agents (run, read, send, wait), `herdr-app --skill` spaces, tabs and panes
+- To hand a task to another agent in its own worktree, use the `worktree-task` skill
+
 ## User Context
 - Comfortable with NixOS and functional programming patterns
