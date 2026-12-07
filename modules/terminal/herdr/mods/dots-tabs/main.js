@@ -57,10 +57,12 @@ export default class Tabs extends View {
     this.pressed = null;
     this.scroll = ScrollHandle.new();
     this.swipe = { acc: 0, steps: 0, at: 0, last: 0 };
-    // toggle-files and toggle-changes from keys.json.
+    // toggle-files, toggle-changes and toggle-sidebar from keys.json.
     cx.spawn(async (cx) => {
       for (;;) {
-        const id = { "toggle-files": "files", "toggle-changes": "changes" }[await nextCommand()];
+        const command = await nextCommand();
+        if (command === "toggle-sidebar") { toggleSidebar(); continue; }
+        const id = { "toggle-files": "files", "toggle-changes": "changes" }[command];
         if (id) this.togglePanel(id, cx);
       }
     });
