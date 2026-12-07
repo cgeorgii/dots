@@ -10,6 +10,7 @@
 
 # Terminal
 
+- [herdr](herdr.md)
 - [Zellij](zellij.md)
 
 # Security

@@ -3,6 +3,10 @@
     "main": {
       "pane_gaps": "4",
       "sidebar_button": "rail"
+    },
+    "dots": {
+      "pane_gaps": "4",
+      "sidebar_button": "rail"
     }
   },
   "zoom": 1,

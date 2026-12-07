@@ -87,6 +87,9 @@ in
       # by tinty-render [file:modules/desktop/theme/tinty-render.sh].
       xdg.configFile = {
         "herdr-app/settings.json".source = link-dotfile ./settings.json;
+        # A copy of the shipped main layout using the dots-* mods, which are
+        # copies of shipped mods: herdr restores its own on every start.
+        "herdr-app/layouts/dots.json".source = link-dotfile ./layouts/dots.json;
         # Replaces the copy the app wrote on first start.
         "herdr-app/keys.json" = {
           source = link-dotfile ./keys.json;

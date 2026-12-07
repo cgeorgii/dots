@@ -12,6 +12,8 @@ const ACTIONS = {
   n: { label: "split down", command: "pane.split", args: { direction: "down" } },
   x: { label: "close", command: "pane.close", args: {} },
   c: { label: "new tab", command: "tab.new", args: {} },
+  // Stacks [file:modules/terminal/herdr/mods/dots-pane/meld.js].
+  t: { label: "stack", command: "dots-pane.toggle", args: {} },
 };
 
 export default class Prefix extends View {
