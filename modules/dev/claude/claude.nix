@@ -23,6 +23,16 @@
 
       claude = claude-pkgs.claude-code;
 
+      # Picks the account from the directory, so the binary itself stays off
+      # PATH. [file:docs/manual/src/claude.md]
+      claude-by-directory = pkgs.writeShellApplication {
+        name = "claude";
+        text = ''
+          exec bash ${lib.escapeShellArg (dotfile-path ./claude-account.sh)} \
+            ${lib.escapeShellArg (dotfile-path ./accounts)} ${lib.getExe claude} "$@"
+        '';
+      };
+
       claudeFiles = prefix: {
         "${prefix}/CLAUDE.md".source = link-dotfile ./CLAUDE.md;
         "${prefix}/keybindings.json".source = link-dotfile ./keybindings.json;
@@ -85,7 +95,7 @@
     in
     {
       home.packages = [
-        claude
+        claude-by-directory
         claude-symlink-canary
       ];
 

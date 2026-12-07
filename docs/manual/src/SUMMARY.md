@@ -24,3 +24,4 @@
 # Editing
 
 - [Neovim](neovim.md)
+- [Claude Code accounts](claude.md)

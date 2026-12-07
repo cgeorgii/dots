@@ -1,0 +1,9 @@
+# Which Claude Code account a directory uses: a directory, then the config
+# dir holding that account's login, or `default` for ~/.claude. The longest
+# matching directory wins, a git worktree counts as its main repository, and
+# claude refuses to start anywhere not listed here.
+# [file:docs/manual/src/claude.md]
+
+~/code/work  ~/.claude-work
+~/code       default
+~/dots       default
