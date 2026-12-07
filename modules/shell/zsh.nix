@@ -61,6 +61,15 @@
         # No delay entering vim normal mode
         export KEYTIMEOUT=1
 
+        # Ctrl+Enter (Ctrl still held after ^P) arrives as an escape sequence
+        # in herdr, xterm's modifyOtherKeys or CSI u form. Unbound, its ESC
+        # enters normal mode and the trailing ~ flips the case under the
+        # cursor; make it plain Enter.
+        for keymap in emacs vicmd; do
+          bindkey -M $keymap '^[[27;5;13~' accept-line
+          bindkey -M $keymap '^[[13;5u' accept-line
+        done
+
         # Rebinds widgets the plugins have wrapped, so it has to load after them
         source ${dotfile-path ./surround.zsh}
 
