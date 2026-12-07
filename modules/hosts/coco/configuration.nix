@@ -58,6 +58,7 @@
       chat
       spotify
       desktop-apps
+      games
     ];
 
     networking.hostName = "coco"; # The codependent computer
