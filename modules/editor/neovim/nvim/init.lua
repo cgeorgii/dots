@@ -2,6 +2,7 @@ require("options")
 require("lazyvim-bootstrap")
 require("autocmds")
 require("zellij")
+require("herdr")
 
 -- Helper function to execute search and populate quickfix
 local function execute_rg_search(pattern)

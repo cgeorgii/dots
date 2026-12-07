@@ -7,7 +7,7 @@
 # plain dotfile so theming can be tweaked without a rebuild; the Nix wrapper
 # only supplies PATH (procps/dconf/tmux).
 #
-# Palette-driven consumers (kitty, lazygit, btop, noctalia, nvim, Dolphin) track any scheme;
+# Palette-driven consumers (kitty, herdr, lazygit, btop, noctalia, nvim, Dolphin) track any scheme;
 # delta/tmux/gtk/wallpaper follow the light/dark variant only.
 set -u
 
@@ -114,6 +114,53 @@ color22 #${accent}
 color23 #${accent_hover}
 EOF
 pkill -USR1 kitty 2>/dev/null || true
+
+# --- herdr: a theme file its settings.json names; the app reloads it live ---
+# Terminal colours as in kitty. herdr would derive its panel colours from
+# these, tinted off the background, so they are set from the scheme instead.
+# Its theme holds only the 16 ANSI colours (more is a parse error that keeps
+# the whole layout from applying), so kitty's colours 16-23, which fzf's
+# colours use [ref:shared-style], go out as OSC 4 sequences that zsh prints
+# in every herdr terminal [file:modules/terminal/herdr/herdr.nix].
+osc4() { printf '\033]4;%s;#%s\033\\' "$1" "$2"; }
+{
+  osc4 16 "${c[09]}"
+  osc4 17 "${c[0F]}"
+  osc4 18 "${c[01]}"
+  osc4 19 "${c[02]}"
+  osc4 20 "${c[04]}"
+  osc4 21 "${c[06]}"
+  osc4 22 "${accent}"
+  osc4 23 "${accent_hover}"
+} | write_file "$cfg/tinted-theming/herdr-palette"
+mkdir -p "$cfg/herdr-app/themes"
+write_file "$cfg/herdr-app/themes/tinty.json" <<EOF
+{
+  "background": "#${c[00]}",
+  "foreground": "#${c[05]}",
+  "selection": "#${c[02]}",
+  "cursor": "#${c[05]}",
+  "ansi": [
+    "#${c[00]}", "#${c[08]}", "#${c[0B]}", "#${c[0A]}", "#${c[0D]}", "#${c[0E]}", "#${c[0C]}", "#${c[05]}",
+    "#${c[03]}", "#${bright[red]}", "#${bright[green]}", "#${bright[yellow]}", "#${bright[blue]}", "#${bright[magenta]}", "#${bright[cyan]}", "#${c[07]}"
+  ],
+  "colors": {
+    "surface": "#${c[00]}",
+    "canvas": "#${c[00]}",
+    "chrome": "#${c[00]}",
+    "popover": "#${c[01]}",
+    "raised": "#${c[01]}",
+    "input": "#${c[01]}",
+    "hover": "#${c[01]}",
+    "selected": "#${c[02]}",
+    "border": "#${c[02]}",
+    "muted": "#${c[04]}",
+    "dim": "#${c[04]}",
+    "accent": "#${accent}",
+    "accent_foreground": "#${c[00]}"
+  }
+}
+EOF
 
 # --- lazygit: rewrite the whole config; next launch reads the new theme -----
 mkdir -p "$cfg/lazygit"

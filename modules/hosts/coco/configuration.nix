@@ -45,6 +45,7 @@
       kitty
       tmux
       zellij
+      herdr
       neovim
       git
       jujutsu

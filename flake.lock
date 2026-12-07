@@ -186,6 +186,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-for-herdr": {
+      "locked": {
+        "lastModified": 1796606491,
+        "narHash": "sha256-YhYWpfioR9hCv0RNZTwewnyUK0/ruP3zRmQ7wctCSTQ=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "cb0825c061d17a0112b0dadcf49b680a896fefc4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable-small",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixpkgs-for-keepassxc": {
       "locked": {
         "lastModified": 1795234589,
@@ -360,6 +376,7 @@
         "nixpkgs-for-discord": "nixpkgs-for-discord",
         "nixpkgs-for-element-desktop": "nixpkgs-for-element-desktop",
         "nixpkgs-for-firefox": "nixpkgs-for-firefox",
+        "nixpkgs-for-herdr": "nixpkgs-for-herdr",
         "nixpkgs-for-keepassxc": "nixpkgs-for-keepassxc",
         "nixpkgs-for-niri": "nixpkgs-for-niri",
         "nixpkgs-for-signal": "nixpkgs-for-signal",
