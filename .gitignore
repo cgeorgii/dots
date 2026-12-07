@@ -2,6 +2,7 @@
 .direnv
 result
 modules/dev/claude/skills/synced/
+modules/dev/claude/skills/.trash/
 
 # Rendered manual (dots-manual build)
 docs/manual/book/
