@@ -1,6 +1,6 @@
 import { View, div, svg, image } from "gpui-kit";
 import { Button, h_flex, Scrollbar, ScrollHandle } from "gpui-base";
-import { spaces, panes, checking, run, openOverlay, theme, window, shared, setShared, layout, settings } from "herdr";
+import { spaces, panes, checking, run, openOverlay, theme, window, shared, setShared, layout, settings, nextCommand } from "herdr";
 
 // A still hourglass (the zellij bar's working glyph) in place of herdr's spinner.
 const working = () => div().flex().items_center().justify_center().text_size(12).child("\u{f051f}");
@@ -53,10 +53,26 @@ function savedPanels() {
 }
 
 export default class Tabs extends View {
-  init() {
+  init(_props, cx) {
     this.pressed = null;
     this.scroll = ScrollHandle.new();
     this.swipe = { acc: 0, steps: 0, at: 0, last: 0 };
+    // toggle-files and toggle-changes from keys.json.
+    cx.spawn(async (cx) => {
+      for (;;) {
+        const id = { "toggle-files": "files", "toggle-changes": "changes" }[await nextCommand()];
+        if (id) this.togglePanel(id, cx);
+      }
+    });
+  }
+
+  togglePanel(id, cx) {
+    const root = layout();
+    const open = shownPanel(findNode(root, "panel"), findNode(root, "panel-body")) === id;
+    // A panel missing from the welcome's choice would close on the next space switch.
+    const enabled = shared("workspace.panels") ?? ["files", "changes"];
+    if (!open && !enabled.includes(id)) setShared("workspace.panels", [...enabled, id]);
+    this.choosePanel(spaces().find(p => p.active), open ? null : id, cx);
   }
 
   savePanel(space, value) {
