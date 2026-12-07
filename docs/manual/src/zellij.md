@@ -76,7 +76,8 @@ the plugins are built by Nix, so changes need a rebuild, and running sessions
 only pick up a new build once restarted.
 
 The first time a session loads each one, zellij asks to grant it permissions;
-accept with `y`. Their tests run with `nix flake check`, which also fails when
+accept with `y`. The bar asks in its own line: click it to focus it first.
+Their tests run with `nix flake check`, which also fails when
 nixpkgs moves zellij to a version the workspace's `zellij-tile` dependency
 doesn't match: bump it in `plugins/Cargo.toml` and update `Cargo.lock` with
 `cargo update -p zellij-tile`.

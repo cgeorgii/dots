@@ -39,6 +39,13 @@ register_plugin!(State);
 const REFRESH_SECONDS: f64 = 2.0;
 
 #[cfg(target_family = "wasm")]
+const PERMISSIONS: [PermissionType; 3] = [
+    PermissionType::ReadApplicationState,
+    PermissionType::ChangeApplicationState,
+    PermissionType::RunCommands,
+];
+
+#[cfg(target_family = "wasm")]
 #[derive(Default)]
 struct State {
     glyphs: render::Glyphs,
@@ -57,6 +64,11 @@ struct State {
     bar: render::Bar,
     /// Whether the bar has taken itself out of focus moves.
     unselectable: bool,
+    /// Whether zellij reported the permissions granted and no event that
+    /// needs them has come since.
+    grant_unproven: bool,
+    /// Whether the permissions were asked for a second time.
+    asked_again: bool,
     /// The target under the pointer.
     hover: Option<render::Target>,
 }
@@ -80,11 +92,7 @@ impl ZellijPlugin for State {
             session: glyph("session_glyph"),
             branch: glyph("branch_glyph"),
         };
-        request_permission(&[
-            PermissionType::ReadApplicationState,
-            PermissionType::ChangeApplicationState,
-            PermissionType::RunCommands,
-        ]);
+        request_permission(&PERMISSIONS);
         subscribe(&[
             EventType::ModeUpdate,
             EventType::TabUpdate,
@@ -101,17 +109,16 @@ impl ZellijPlugin for State {
 
     fn update(&mut self, event: Event) -> bool {
         match event {
-            Event::PermissionRequestResult(_) => {
-                self.make_unselectable();
+            Event::PermissionRequestResult(status) => {
+                self.grant_unproven = status == PermissionStatus::Granted && !self.unselectable;
                 false
             }
             Event::ModeUpdate(mode) => {
+                self.make_unselectable();
                 self.mode = mode;
                 true
             }
             Event::TabUpdate(tabs) => {
-                // When the permissions were granted before, no
-                // PermissionRequestResult comes; a tab update means they were
                 self.make_unselectable();
                 self.tabs = tabs;
                 self.follow_focus();
@@ -150,6 +157,7 @@ impl ZellijPlugin for State {
             }
             Event::Timer(_) => {
                 set_timeout(REFRESH_SECONDS);
+                self.prove_grant();
                 if !self.hidden {
                     self.query_branch();
                 }
@@ -204,12 +212,34 @@ impl ZellijPlugin for State {
 
 #[cfg(target_family = "wasm")]
 impl State {
-    /// Takes the bar out of focus moves, once. It stays selectable until the
-    /// permissions are settled, as their prompt needs the keyboard.
+    /// Takes the bar out of focus moves, once. The permission prompt needs
+    /// the keyboard, so the bar stays selectable until an event that zellij
+    /// only delivers with the permissions shows they are in force; the
+    /// reported result alone doesn't ([`Self::prove_grant`]).
     fn make_unselectable(&mut self) {
         if !self.unselectable {
             set_selectable(false);
             self.unselectable = true;
+            self.grant_unproven = false;
+        }
+    }
+
+    /// A grant found in zellij's cache while the bar loads can be reported
+    /// to the bar without being applied, when zellij handles it before it has
+    /// registered the plugin: every event that needs the permissions is then
+    /// dropped for the rest of the session. Asking again, now that the plugin
+    /// is registered, applies it. A second grant is taken at its word, as an
+    /// idle session sends no event to prove it.
+    fn prove_grant(&mut self) {
+        if !self.grant_unproven {
+            return;
+        }
+        self.grant_unproven = false;
+        if self.asked_again {
+            self.make_unselectable();
+        } else {
+            self.asked_again = true;
+            request_permission(&PERMISSIONS);
         }
     }
 
