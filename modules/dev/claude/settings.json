@@ -21,7 +21,8 @@
       "Read(~/.password-store/**)",
       "Read(~/.config/sops/**)",
       "Read(~/.mozilla/**)",
-      "Read(~/.config/chromium/**)"
+      "Read(~/.config/chromium/**)",
+      "Read(~/Dropbox/**)"
     ]
   },
   "model": "opus",
@@ -54,6 +55,10 @@
           {
             "type": "command",
             "command": "jq -r '.tool_input.command // \"\"' | grep -qE '\\.[a-z_]+_history|HISTFILE' && { echo 'Blocked: this command names a shell or REPL history file. History is private; do not read it or work around this. Ask the user if you think you need it.' >&2; exit 2; } || exit 0"
+          },
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.command // \"\"' | grep -qE '(~|\\$HOME|\\$\\{HOME\\}|/home/[^/ ]+)/Dropbox' && { echo 'Blocked: this command touches ~/Dropbox. The Dropbox folder is private; do not list, read or search it, or work around this. Ask the user if you think you need it.' >&2; exit 2; } || exit 0"
           }
         ]
       }

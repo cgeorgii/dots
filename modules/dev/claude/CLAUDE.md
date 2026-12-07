@@ -22,6 +22,7 @@ User-specific preferences and behavioral guidelines for Claude Code across all p
 ### Privacy
 - **Never read shell or REPL history** (`~/.zsh_history`, `~/.bash_history`, `~/.psql_history` and the like) unless explicitly asked, not even with a narrow grep
 - Never read SSH/GPG keys, the password store, sops age keys or browser profiles
+- Never look inside `~/Dropbox` (not even listing it) unless explicitly asked
 - Past Claude transcripts are fine for the current project and its worktrees; don't read transcripts of other projects unless asked
 - When looking for where something lives, search the code directories and ask before widening to the rest of the home directory
 
