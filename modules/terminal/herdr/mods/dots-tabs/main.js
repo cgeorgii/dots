@@ -1,6 +1,6 @@
 import { View, div, svg, image } from "gpui-kit";
 import { Button, h_flex, Scrollbar, ScrollHandle } from "gpui-base";
-import { spaces, panes, checking, run, openOverlay, theme, window, shared, setShared, layout, settings, nextCommand } from "herdr";
+import { spaces, panes, run, openOverlay, theme, window, shared, setShared, layout, settings, nextCommand } from "herdr";
 
 // A still hourglass (the zellij bar's working glyph) in place of herdr's spinner.
 const working = () => div().flex().items_center().justify_center().text_size(12).child("\u{f051f}");
@@ -40,69 +40,15 @@ function mix(background, foreground, weight) {
   }).join("");
 }
 
-function shownPanel(panel, body) {
-  return panel && !panel.hidden ? body?.active ?? null : null;
-}
-
-function savedPanels() {
-  try {
-    const panels = JSON.parse(localStorage.getItem("panels") ?? "{}");
-    if (panels && typeof panels === "object" && !Array.isArray(panels)) return panels;
-  } catch {}
-  return {};
-}
-
 export default class Tabs extends View {
   init(_props, cx) {
     this.pressed = null;
     this.scroll = ScrollHandle.new();
     this.swipe = { acc: 0, steps: 0, at: 0, last: 0 };
-    // toggle-files, toggle-changes and toggle-sidebar from keys.json.
-    cx.spawn(async (cx) => {
-      for (;;) {
-        const command = await nextCommand();
-        if (command === "toggle-sidebar") { toggleSidebar(); continue; }
-        const id = { "toggle-files": "files", "toggle-changes": "changes" }[command];
-        if (id) this.togglePanel(id, cx);
-      }
+    // toggle-sidebar from keys.json.
+    cx.spawn(async () => {
+      for (;;) if (await nextCommand() === "toggle-sidebar") toggleSidebar();
     });
-  }
-
-  togglePanel(id, cx) {
-    const root = layout();
-    const open = shownPanel(findNode(root, "panel"), findNode(root, "panel-body")) === id;
-    // A panel missing from the welcome's choice would close on the next space switch.
-    const enabled = shared("workspace.panels") ?? ["files", "changes"];
-    if (!open && !enabled.includes(id)) setShared("workspace.panels", [...enabled, id]);
-    this.choosePanel(spaces().find(p => p.active), open ? null : id, cx);
-  }
-
-  savePanel(space, value) {
-    const panels = savedPanels();
-    if (checking() || panels[space] === value) return;
-    localStorage.setItem("panels", JSON.stringify({ ...panels, [space]: value }));
-  }
-
-  showPanel(value, cx) {
-    const pending = { want: value };
-    this.pending = pending;
-    // The commands and a reset can both land before the next paint.
-    cx.timer.after(1000, cx => {
-      if (this.pending !== pending) return;
-      this.pending = null;
-      cx.notify();
-    });
-    if (value) {
-      run("layout.select", { stack: "panel-body", child: value });
-      run("layout.show", { id: "panel" });
-    } else {
-      run("layout.hide", { id: "panel" });
-    }
-  }
-
-  choosePanel(space, value, cx) {
-    if (space) this.savePanel(space.id, value);
-    this.showPanel(value, cx);
   }
 
   syncSidebar(sidebar) {
@@ -146,30 +92,6 @@ export default class Tabs extends View {
     run(e.delta.y > 0 ? "tab.prev" : "tab.next");
   }
 
-  // The first space follows the saved layout clicks. Only a space switch
-  // restores a panel from the tab row's own store.
-  syncPanel(space, panel, body, enabled, cx) {
-    if (!space || !panel) return;
-    const now = shownPanel(panel, body);
-    const stored = savedPanels()[space.id];
-    if (space.id !== this.space) {
-      const switching = this.space !== undefined;
-      this.space = space.id;
-      this.pending = null;
-      const want = enabled.includes(stored) ? stored : null;
-      if (switching && want !== now) {
-        this.showPanel(want, cx);
-        return;
-      }
-    }
-    if (this.pending && this.pending.want !== now) return;
-    this.pending = null;
-    // Keep choices for panels available in a different composition.
-    if (now !== null || typeof stored !== "string" || enabled.includes(stored)) {
-      this.savePanel(space.id, now);
-    }
-  }
-
   render(cx) {
     const t = theme();
     const space = spaces().find(p => p.active);
@@ -193,7 +115,6 @@ export default class Tabs extends View {
       this.selectedIndex = active;
       if (active >= 0) this.scroll.scroll_to_item(active);
     }
-    const enabled = shared("workspace.panels") ?? ["files", "changes"];
     const windows = w?.platform === "windows";
     const rowWidth = (this.rowWidth ?? Infinity) / settings().zoom;
     const captions = w?.buttons ? 3 * (windows ? 28 : 22) + 2 * 8 + 16 : 0;
@@ -203,13 +124,7 @@ export default class Tabs extends View {
     const right = compact ? 4 : 12;
     const captionWidth = w?.buttons && compact ? 3 * 20 + 2 * 4 : captions;
     const tabRoom = rowWidth - left - right - restore - captionWidth - 28;
-    // Keep room for the active tab before giving any of it to the panels.
-    const panelWidths = (enabled.includes("files") ? 64 : 0) + (enabled.includes("changes") ? 86 : 0);
-    const iconWidths = enabled.filter(panel => panel === "files" || panel === "changes").length * 32;
-    const panelLabels = tabRoom >= 110 + panelWidths;
-    const panelIcons = panelLabels || tabRoom >= 110 + iconWidths;
-    const tabWidth = tabRoom - (panelLabels ? panelWidths : panelIcons ? iconWidths : 0);
-    const narrowTab = tabWidth < 145;
+    const narrowTab = tabRoom < 145;
 
     const stop = (_e, cx) => cx.stop_propagation();
     const button = (id, icon, label, action, round = false, size = round ? 22 : 28) => div().id(id).size(size).flex_none().flex().items_center().justify_center()
@@ -231,7 +146,7 @@ export default class Tabs extends View {
       const squeeze = c.active && narrowTab;
       const tab = h_flex().id(`tab-${c.id}`).h(TAB_HEIGHT).px(squeeze ? 4 : 13).gap(squeeze ? 4 : 7).rounded_t(9).items_center().flex_none().text_size(12.5)
         .when(c.active, el => el.bg(sheetColor ?? t.background).font_medium()
-          .when(Number.isFinite(tabWidth), tab => tab.max_w(Math.max(0, tabWidth - (compact ? 0 : 18))).tooltip(name)))
+          .when(Number.isFinite(tabRoom), tab => tab.max_w(Math.max(0, tabRoom - (compact ? 0 : 18))).tooltip(name)))
         .when(!programSheet, el => el.hover(s => s.bg(t.hover)))
         .text_color(ink)
         .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.pressed = c.id; if (e.click_count === 2) run("tab.rename", { id: c.id }); })
@@ -258,16 +173,6 @@ export default class Tabs extends View {
         .when(c.active && !compact, el => el.child(foot("left").left(0)))
         .when(c.active && !compact, el => el.child(foot("right").right(0)));
     };
-    const panel = findNode(root, "panel"), body = findNode(root, "panel-body");
-    this.syncPanel(space, panel, body, enabled, cx);
-    const panelButton = (id, label, icon) => {
-      const on = panel && !panel.hidden && body?.active === id;
-      return h_flex().id(`panel-${id}`).h(28).px(9).gap(6).flex_none().items_center().rounded(7)
-        .accessibility_label(label).when(!panelLabels, el => el.tooltip(label))
-        .text_size(12.5).when(on, el => el.bg(t.selected)).text_color(on ? t.foreground : t.muted)
-        .hover(s => s.bg(t.hover)).on_mouse_down("left", stop)
-        .on_click((_e, cx) => this.choosePanel(space, on ? null : id, cx)).child(svg(icon).size(14)).when(panelLabels, el => el.child(label));
-    };
     const windowIcon = name => svg(`mods/tabs/win-${name}.svg`).size(windows && !compact ? 16 : 14);
     const captionSize = compact ? 20 : windows ? 28 : 22;
     return h_flex().id("sheet-tab-row").relative().size_full().min_w(0).pl(left).pr(right)
@@ -293,8 +198,6 @@ export default class Tabs extends View {
         .child(button("tab-new", svg("mods/workspace-chrome/plus.svg").size(15), "New tab", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 }))))
       .child(div().flex_1())
       .child(h_flex().h(TAB_HEIGHT).self_end().flex_none().items_center()
-        .when(panelIcons && enabled.includes("files"), el => el.child(panelButton("files", "Files", "mods/files/file.svg")))
-        .when(panelIcons && enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))
         .when(w?.buttons, el => el.child(h_flex().ml(compact ? 0 : 16).gap(compact ? 4 : 8).flex_none()
           .child(button("minimize", windowIcon("min"), "Minimize", () => run("window.minimize"), !windows, captionSize))
           .child(button("maximize", windowIcon(w.maximized ? "restore" : "max"), w.maximized ? "Restore" : "Maximize", () => run("window.maximize"), !windows, captionSize))
