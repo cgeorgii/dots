@@ -2,7 +2,7 @@
 
 {
   flake.modules.nixos.security =
-    { pkgs, ... }:
+    { pkgs, lib, ... }:
 
     {
       programs.gnupg.agent = {
@@ -18,23 +18,17 @@
 
       # Needed for KeePassXC's "require user confirmation" (ssh-agent runs askpass).
       programs.ssh.enableAskPassword = true;
-      # Confirmation dialogs focus "Deny" so a stray Enter doesn't approve a signature.
-      programs.ssh.askPassword = toString (
-        pkgs.writeShellScript "ssh-askpass-zenity" ''
-          zenity=${pkgs.zenity}/bin/zenity
-          case "$SSH_ASKPASS_PROMPT" in
-            confirm)
-              exec $zenity --question --title "SSH key use" --text "$1" --no-markup \
-                --ok-label Allow --cancel-label Deny --default-cancel
-              ;;
-            none)
-              exec $zenity --info --title "SSH" --text "$1" --no-markup
-              ;;
-            *)
-              exec $zenity --entry --hide-text --title "SSH" --text "$1" --no-markup
-              ;;
-          esac
-        ''
+      programs.ssh.askPassword = lib.getExe (
+        pkgs.writeShellApplication {
+          name = "ssh-askpass-zenity";
+          runtimeInputs = [
+            pkgs.zenity
+            pkgs.coreutils
+            pkgs.findutils
+            pkgs.gnused
+          ];
+          text = builtins.readFile ./ssh-askpass.sh;
+        }
       );
       services.gnome.gcr-ssh-agent.enable = false;
     };

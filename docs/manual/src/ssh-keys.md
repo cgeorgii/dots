@@ -7,11 +7,20 @@ config.
 
 The agent is the plain OpenSSH `ssh-agent`. KeePassXC adds the keys to it when
 the database is unlocked and removes them when it locks, and every lock of the
-session (F9, F10, lid, idle) also locks KeePassXC. If ssh runs while the agent
-is empty, a hook in `~/.ssh/config` opens KeePassXC's unlock dialog and waits
-up to a minute for the keys to show up. Each use of a key asks for
-confirmation in a dialog whose default button is Deny, next to a notification
-naming the command that wanted it.
+session (F9, F10, lid, idle) also locks KeePassXC. If ssh runs while none of
+the keys whose public half is in `~/.ssh` is in the agent, a hook in
+`~/.ssh/config` opens KeePassXC's unlock dialog and waits up to a minute for
+the keys to show up. Other keys in the agent don't count, so an entry that
+forgot **Remove key from agent when database is closed/locked** can't hide a
+locked database, as long as its public key isn't in `~/.ssh`.
+
+Each use of a key asks for confirmation in a dialog whose default button is
+Deny. The hook also sends a notification, and both say what is asking: the
+command (`git push origin main`), the host and repository, the directory, and
+who started it (Claude Code, Neovim, lazygit, or you in a terminal). ssh-agent
+itself doesn't know who connected to it, so the hook leaves this description
+in `$XDG_RUNTIME_DIR/ssh-request` for the dialog, which shows it only if it
+was written in the last two minutes.
 
 ## Adding a key
 
