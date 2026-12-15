@@ -16,7 +16,7 @@ tmux and zellij setup:
 | `C-s` then `v` / `n` | Split right / down |
 | `C-s` then `x` | Close the pane |
 | `C-s` then `c` | New tab |
-| `C-s` then `t` | Stack the pane, or take it out of its stack (see [Stacks](#stacks)) |
+| `C-s` then `t` | New pane, stacked with the pane (see [Stacks](#stacks)) |
 | `C-h/j/k/l` | Move between panes, and on into Neovim windows |
 | `C-S-h/j/k/l` | Move the pane into and through stacks (see [Stacks](#stacks)) |
 | `M-S-h/j/k/l` | Swap the pane with its neighbour |
@@ -46,8 +46,9 @@ A stack is a column of panes of which one is open and the others are folded
 down to their headers, as in the zellij setup with meld. A stacked pane's
 header shows its place in the stack, such as `2/3`.
 
-- `C-s t` stacks a pane with the one below it (or above, at the bottom), or
-  takes a stacked pane out below its stack.
+- `C-s t` opens a new pane at the bottom of the focused pane's stack, or
+  stacks a new pane with a pane on its own, as zellij's stacked new pane did.
+  The new pane is the open one.
 - `C-h/j/k/l` (or a click) onto a folded pane opens it and folds the one
   that was open.
 - `C-S-j` / `C-S-k` move a pane one place down or up through its stack. At
@@ -55,6 +56,10 @@ header shows its place in the stack, such as `2/3`.
   height; a stack left with one pane is an ordinary pane again. A pane on its
   own joins the pane or stack below or above it, entering on the side it came
   from, so `C-S-j` into a stack and `C-S-k` straight after put it back.
+  Only panes in the same column stack: a pane above or below a row of panes
+  stays where it is (a fixed height given to a pane in a row would be its
+  width). Splitting the open pane of a stack sideways ends the stack at the
+  next stack key, giving its panes their height back.
 - `C-S-h` / `C-S-l` take the pane into the column on that side, at the
   bottom of its stack (or stacked with the pane there).
 

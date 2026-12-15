@@ -35,7 +35,8 @@ export const stackOf = (all, pane) => all.find(s => s.panes.includes(pane));
 export const busy = () => Date.now() - (shared(BUSY) ?? 0) < 3000;
 
 // Every pane of `pane`'s tab (only: each tab is laid out in shares of its
-// own), where it is and its size ({weight} or {px}; none is weight 1).
+// own), where it is, its size ({weight} or {px}; none is weight 1) and the
+// split it sits in.
 async function tree(pane) {
   try {
     const doc = JSON.parse(await fs.readFile(TREE(), "utf8"));
@@ -50,22 +51,40 @@ async function tree(pane) {
   return {};
 }
 
-// Rows share their width among their children by weight, columns their height.
-function lay(node, x, y, w, h, out) {
+// Rows share their width among their children by weight, columns their
+// height. A folded pane is taken to have no height, and other fixed sizes
+// (set by dragging a border) weight 1, as the tab's size in px is unknown.
+const share = c => (c.size?.px != null ? (c.type === "block" && c.size.px <= FOLDED ? 0 : 1) : (c.size?.weight ?? 1));
+
+function lay(node, x, y, w, h, out, parent = null) {
   if (!node) return;
   if (node.type === "block") {
-    out[node.id] = { x, y, w, h, size: node.size };
+    out[node.id] = { x, y, w, h, size: node.size, parent };
     return;
   }
   const kids = node.children ?? [];
-  const total = kids.reduce((t, c) => t + (c.size?.weight ?? 1), 0);
+  const total = kids.reduce((t, c) => t + share(c), 0) || 1;
   let at = 0;
   for (const c of kids) {
-    const share = (c.size?.weight ?? 1) / total;
-    if (node.type === "row") lay(c, x + at * w, y, share * w, h, out);
-    else lay(c, x, y + at * h, w, share * h, out);
-    at += share;
+    const part = share(c) / total;
+    if (node.type === "row") lay(c, x + at * w, y, part * w, h, out, node);
+    else lay(c, x, y + at * h, w, part * h, out, node);
+    at += part;
   }
+}
+
+// Only panes one above the other in the same column stack: a size is a share
+// of the split its pane is in, so a folded height given to a pane in a row
+// would be its width.
+const column = (t, a, b) => t[a]?.parent?.type === "column" && t[a].parent === t[b]?.parent;
+
+// The stacks, less those of this tab that span splits (made before that was
+// checked), whose panes get their weight back.
+function sound(t) {
+  const all = stacks();
+  const bad = all.filter(s => s.panes.every(p => t[p]) && !s.panes.every(p => column(t, p, s.panes[0])));
+  for (const s of bad) for (const p of s.panes) size(p, { weight: 1 });
+  return all.filter(s => !bad.includes(s));
 }
 
 const weight = (t, pane) => (t[pane]?.size?.px != null ? 0 : (t[pane]?.size?.weight ?? 1));
@@ -105,7 +124,7 @@ export async function open(pane) {
   setShared(BUSY, Date.now());
   try {
     const t = await tree(pane);
-    const all = stacks();
+    const all = sound(t);
     const s = stackOf(all, pane);
     if (!s || s.open === pane) return;
     const w = stackWeight(t, s);
@@ -129,8 +148,9 @@ function breakOut(all, s, pane, direction, w) {
 }
 
 // A lone pane joins the pane or stack next to it, on the side it came from,
-// bringing its weight.
+// bringing its weight, if they share a column.
 function join(all, t, pane, direction, other) {
+  if (!column(t, pane, other)) return;
   const s = stackOf(all, other);
   if (s) {
     const edge = direction === "up" ? s.panes[s.panes.length - 1] : s.panes[0];
@@ -188,8 +208,8 @@ async function cross(cx, all, t, pane, direction) {
 // its ends; a lone pane joins its neighbour. Left and right join the next
 // column at the bottom.
 async function move(cx, pane, direction) {
-  const all = stacks();
   const t = await tree(pane);
+  const all = sound(t);
   if (direction === "left" || direction === "right") return cross(cx, all, t, pane, direction);
   const s = stackOf(all, pane);
   if (!s) {
@@ -207,26 +227,25 @@ async function move(cx, pane, direction) {
   save(all);
 }
 
-// C-s t. A lone pane stacks with the pane below it, or else above; a stacked
-// one goes to the bottom of its stack and out below it.
-async function toggle(pane) {
-  const all = stacks();
+// C-s t, as zellij's stacked new pane: a new pane, open at the bottom of the
+// focused pane's stack, or stacked with the pane on its own. Split off below
+// the bottom pane, it lands in the same column (a pane in a row is first put
+// in a column of its own), and the stack keeps its weight.
+async function add(cx, pane) {
   const t = await tree(pane);
-  const s = stackOf(all, pane);
-  if (!s) {
-    const below = beside(t, pane, "down");
-    if (below) return join(all, t, pane, "down", below);
-    const above = beside(t, pane, "up");
-    return above && join(all, t, pane, "up", above);
-  }
-  const w = stackWeight(t, s);
-  const i = s.panes.indexOf(pane);
-  const last = s.panes.length - 1;
-  if (i !== last) {
-    run("pane.swap", { pane, target: s.panes[last] });
-    [s.panes[i], s.panes[last]] = [s.panes[last], s.panes[i]];
-  }
-  breakOut(all, s, pane, "down", w);
+  const all = sound(t);
+  const s = stackOf(all, pane) ?? { panes: [pane], open: pane };
+  const w = s.panes.length > 1 ? stackWeight(t, s) : weight(t, pane) || 1;
+  const before = new Set(panes().map(p => p.pane));
+  run("pane.split", { pane: s.panes[s.panes.length - 1], direction: "down" });
+  await cx.sleep(0);
+  const fresh = panes().find(p => !before.has(p.pane))?.pane;
+  if (!fresh) return;
+  if (s.panes.length === 1) all.push(s);
+  s.panes.push(fresh);
+  s.open = fresh;
+  draw(s, w);
+  save(all);
 }
 
 // Runs a stack key for `pane`. Every pane header receives it: the focused
@@ -237,7 +256,7 @@ export async function command(cx, name, pane) {
   while (busy()) await cx.sleep(5);
   setShared(BUSY, Date.now());
   try {
-    if (name === "toggle") await toggle(pane);
+    if (name === "new") await add(cx, pane);
     const direction = name.startsWith("move-") && name.slice(5);
     if (["left", "down", "up", "right"].includes(direction)) await move(cx, pane, direction);
   } finally {
