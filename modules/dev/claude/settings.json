@@ -61,6 +61,15 @@
             "command": "jq -r '.tool_input.command // \"\"' | grep -qE '(~|\\$HOME|\\$\\{HOME\\}|/home/[^/ ]+)/Dropbox' && { echo 'Blocked: this command touches ~/Dropbox. The Dropbox folder is private; do not list, read or search it, or work around this. Ask the user if you think you need it.' >&2; exit 2; } || exit 0"
           }
         ]
+      },
+      {
+        "matcher": "Bash|Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r 'if .tool_name == \"Bash\" then .tool_input.command // \"\" elif (.tool_input.file_path // \"\" | endswith(\".nix\")) then .tool_input.content // .tool_input.new_string // \"\" else \"\" end' | grep -qP 'getFlake\\s*+(?!\\\\*\"(?!path:)[a-z][a-z0-9+.-]*:)' && { echo 'Blocked: builtins.getFlake on a plain path (or path:) copies the whole folder into the Nix store, .git and every gitignored file included, gigabytes in some checkouts. Use a URL: getFlake \"git+file:///abs/path\" (tracked files only, uncommitted edits included), or plain nix eval/build .#attr.' >&2; exit 2; } || exit 0"
+          }
+        ]
       }
     ],
     "PostToolUse": [
