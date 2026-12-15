@@ -27,7 +27,8 @@ tmux and zellij setup:
 | `M-Up` / `M-Down` | Previous / next agent |
 | `C-S-z` | Zoom the pane |
 | `C-S-n` | New space |
-| `C-S-b` | Toggle the sidebar |
+| `C-S-b` / `M-n` | Hide or show the sidebar |
+| `M-S-n` | Fold the sidebar to its rail, or unfold it |
 | `C-S-p` | Command palette |
 | `C-S-Space` | Picker: spaces, tabs and agents |
 | `F2` / `S-F2` | Rename the tab / space |
