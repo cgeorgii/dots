@@ -1,7 +1,8 @@
 // Niri configuration file
 //
 // Configuration Summary:
-// - Dual monitor: Dell S2722QC (4K@2.0x) left, ASUS VX279 (1080p) right
+// - Home: Dell S2722QC (4K@2.0x) left, ASUS VX279 (1080p) right
+// - Work: any other monitor (1080p) above the laptop screen
 // - Focus-follows-mouse enabled
 // - Focus ring colours follow the tinty scheme: colors.kdl below
 // - Keyboard: US/US-intl, Caps->Escape, Ctrl+Space to switch layouts
@@ -10,8 +11,7 @@
 // - Kitty spawns at startup
 //
 // Key bindings:
-// - Super+H/L: Move window between monitors
-// - Super+Ctrl+H/L: Focus monitor left/right
+// - AltGr+H/J/K/L: Focus monitor left/down/up/right (+Shift: move column)
 // - Super+J/K: Focus window down/up, then workspace at the column edge (+Shift: move)
 // - Super+Shift+S: Screenshot
 // - Super+Space: launcher, F9: lock (+ KeePassXC), F10: lock+suspend (shell.kdl)
@@ -53,6 +53,22 @@ output "Dell Inc. DELL S2722QC 2PZ7MD3" {
 output "Ancor Communications Inc ASUS VX279 F3LMTJ000678" {
     mode "1920x1080@60.000"
     position x=1920 y=0
+}
+
+// Any other external monitor goes above the laptop, whichever port it is on.
+// The first matching output wins, so these must stay below the monitors named above.
+output "HDMI-A-1" { position x=0 y=0; }
+output "HDMI-A-2" { position x=0 y=0; }
+output "HDMI-A-3" { position x=0 y=0; }
+output "DP-1" { position x=0 y=0; }
+output "DP-2" { position x=0 y=0; }
+output "DP-3" { position x=0 y=0; }
+output "DP-4" { position x=0 y=0; }
+
+// Laptop screen (1536x960 logical), centred below a 1080p work monitor.
+// y=1080 also keeps it clear of the home monitors when the lid is open there.
+output "eDP-1" {
+    position x=192 y=1080
 }
 
 layout {
@@ -101,12 +117,16 @@ binds {
     // LAYER 1: AltGr (Mod5) - Workspaces & Monitors
     // ==============================================================
 
-    // AltGr+H/L: Focus monitor left/right
+    // AltGr+H/J/K/L: Focus monitor left/down/up/right
     Mod5+H { focus-monitor-left; }
+    Mod5+J { focus-monitor-down; }
+    Mod5+K { focus-monitor-up; }
     Mod5+L { focus-monitor-right; }
 
-    // AltGr+Shift+H/L: Move window between monitors
+    // AltGr+Shift+H/J/K/L: Move window between monitors
     Mod5+Shift+H { move-column-to-monitor-left; }
+    Mod5+Shift+J { move-column-to-monitor-down; }
+    Mod5+Shift+K { move-column-to-monitor-up; }
     Mod5+Shift+L { move-column-to-monitor-right; }
 
     // ==============================================================
