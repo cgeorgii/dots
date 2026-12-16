@@ -269,7 +269,7 @@ to the host other than the vault; the `dev` container can't reach it.
 ### 1.7 — A second laptop, alethiometer [tag:1.7-alethiometer-host]
 
 **Kind:** feature
-**Status:** in-progress (alethiometer-installer)
+**Status:** in-progress (main)
 **Depends on:** none
 
 `alethiometer`, a Framework Laptop 13 (Ryzen AI 9 HX 370), joins `coco` as
