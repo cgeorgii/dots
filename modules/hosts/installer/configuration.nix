@@ -61,15 +61,15 @@
           dots=/mnt${home}/dots
           cp -r "$src" "$dots"
           chmod -R u+w "$dots"
-          git -C "$dots" init -q -b master
+          git -C "$dots" init -q -b main
           git -C "$dots" remote add origin https://github.com/cgeorgii/dots.git
           git -C "$dots" remote set-url --push origin git@github.com:cgeorgii/dots.git
           if [[ -n $rev ]] && git -C "$dots" fetch -q origin \
             && git -C "$dots" cat-file -e "$rev^{commit}" 2>/dev/null; then
-            # Point master at the image's commit and leave the files as they
+            # Point main at the image's commit and leave the files as they
             # are, so changes the image had over it show as uncommitted.
             git -C "$dots" reset -q "$rev"
-            git -C "$dots" branch -q -u origin/master
+            git -C "$dots" branch -q -u origin/main
           else
             echo "$dots has no git history: the image's commit (''${rev:-unknown}) isn't on origin."
           fi

@@ -70,7 +70,7 @@ It then:
    disk, and prints its public key. Write it down, or take it from that file
    after the first boot.
 4. Copies the source to `~/dots`, fetches the history from GitHub and points
-   `master` at the commit the image was built from, so `git status` shows
+   `main` at the commit the image was built from, so `git status` shows
    only what the image had uncommitted.
 5. Saves the machine's hardware report to
    `~/dots/modules/hosts/alethiometer/facter.json` (see Hardware below).
