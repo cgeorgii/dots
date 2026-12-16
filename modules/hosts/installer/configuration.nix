@@ -74,8 +74,8 @@
             echo "$dots has no git history: the image's commit (''${rev:-unknown}) isn't on origin."
           fi
 
-          # The machine's hardware report, left untracked: committing it and
-          # pointing hardware.facter.reportPath at it replaces _hardware.nix.
+          # The machine's hardware report, over the committed one, so a
+          # reinstall shows hardware changes as a diff.
           nixos-facter -o "$dots/modules/hosts/alethiometer/facter.json"
           nixos-enter --root /mnt -c "chown -R ${user}:users ${home}"
 

@@ -72,7 +72,7 @@ It then:
 4. Copies the source to `~/dots`, fetches the history from GitHub and points
    `main` at the commit the image was built from, so `git status` shows
    only what the image had uncommitted.
-5. Saves the machine's hardware report to
+5. Saves the machine's hardware report over
    `~/dots/modules/hosts/alethiometer/facter.json` (see Hardware below).
 6. Asks for `cgeorgii`'s password.
 
@@ -110,14 +110,11 @@ To read the public key again: `sudo age-keygen -y /var/lib/sops-nix/key.txt`
 
 ### Hardware
 
-`_hardware.nix` in `modules/hosts/alethiometer/` was written by hand, before
-the machine could be booted. The installer also saved the machine's hardware
-report, from `nixos-facter`, beside it as `facter.json`, untracked, and the
-report replaces it:
+The hardware configuration comes from the `nixos-facter` report committed as
+`modules/hosts/alethiometer/facter.json` (`hardware.facter.reportPath`). The
+installer writes a fresh report over it, so after a reinstall `git diff`
+shows what changed in the hardware: commit the new report if it differs,
+then rebuild and check that wifi, sound and suspend still work.
 
-1. In `configuration.nix`, replace the `./_hardware.nix` import with
-   `hardware.facter.reportPath = ./facter.json;`, delete `_hardware.nix`,
-   and `git add` the report.
-2. Rebuild, check that everything still works, and commit.
-3. Set `programs.captive-browser.interface` to the wifi interface from
-   `ip link`, as coco does, if it's wanted here too.
+`programs.captive-browser.interface` names the wifi interface, `wlp192s0`;
+if `ip link` shows a different name after a hardware change, update it.
