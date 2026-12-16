@@ -68,7 +68,9 @@ It then:
 4. Copies the source to `~/dots`, fetches the history from GitHub and points
    `master` at the commit the image was built from, so `git status` shows
    only what the image had uncommitted.
-5. Asks for `cgeorgii`'s password.
+5. Saves the machine's hardware report to
+   `~/dots/modules/hosts/alethiometer/facter.json` (see Hardware below).
+6. Asks for `cgeorgii`'s password.
 
 Reboot and remove the stick. The desktop works from the first boot; the
 secrets don't yet, see below.
@@ -105,10 +107,13 @@ To read the public key again: `sudo age-keygen -y /var/lib/sops-nix/key.txt`
 ### Hardware
 
 `_hardware.nix` in `modules/hosts/alethiometer/` was written by hand, before
-the machine could be booted. On it:
+the machine could be booted. The installer also saved the machine's hardware
+report, from `nixos-facter`, beside it as `facter.json`, untracked, and the
+report replaces it:
 
-1. Compare `_hardware.nix` with what
-   `nixos-generate-config --show-hardware-config --no-filesystems` prints,
-   and add any initrd module the generated one lists that it lacks.
-2. Set `programs.captive-browser.interface` to the wifi interface from
+1. In `configuration.nix`, replace the `./_hardware.nix` import with
+   `hardware.facter.reportPath = ./facter.json;`, delete `_hardware.nix`,
+   and `git add` the report.
+2. Rebuild, check that everything still works, and commit.
+3. Set `programs.captive-browser.interface` to the wifi interface from
    `ip link`, as coco does, if it's wanted here too.

@@ -287,9 +287,10 @@ a second host, installed from a USB stick this flake builds.
   the binary cache, makes the machine's sops key and copies the checkout to
   `~/dots`. How to use it: [file:docs/manual/src/installing.md].
 - **Hardware:** nixos-hardware's `framework-amd-ai-300-series`, plus a
-  hand-written hardware configuration to check against the generated one
-  after the first boot.
-- **After the first boot:** add the machine's age key to `.sops.yaml`.
+  hand-written hardware configuration for the first install. The installer
+  saves a `nixos-facter` report to `~/dots`, which replaces it.
+- **After the first boot:** add the machine's age key to `.sops.yaml`, and
+  switch to the facter report.
 
 **Done when:** alethiometer boots from its own disk into the desktop, with
 its nixos-hardware module imported and its secrets decrypted at activation.

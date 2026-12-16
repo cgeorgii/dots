@@ -26,6 +26,7 @@
           age
           git
           util-linux
+          nixos-facter
           nixos-install-tools
         ];
         text = ''
@@ -72,6 +73,10 @@
           else
             echo "$dots has no git history: the image's commit (''${rev:-unknown}) isn't on origin."
           fi
+
+          # The machine's hardware report, left untracked: committing it and
+          # pointing hardware.facter.reportPath at it replaces _hardware.nix.
+          nixos-facter -o "$dots/modules/hosts/alethiometer/facter.json"
           nixos-enter --root /mnt -c "chown -R ${user}:users ${home}"
 
           echo "Password for ${user}:"
