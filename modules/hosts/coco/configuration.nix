@@ -1,71 +1,19 @@
 { self, inputs, ... }:
 
 {
+  # The ThinkPad X1 Carbon Gen 9: everything specific to this machine.
   flake.modules.nixos.coco = {
     imports = [
       ./_hardware-configuration.nix
       inputs.nixos-hardware.nixosModules.lenovo-thinkpad-x1-9th-gen
-      inputs.home-manager.nixosModules.home-manager
     ]
     ++ (with self.modules.nixos; [
-      nix
-      base
-      cgeorgii
-      locale
-      network
-      work
-      security
-      git
-      sops
-      input
-      peripherals
-      fonts
-      audio
-      oom
-      zsh
-      tmux
-      neovim
-      niri
-      files
-      firefox
-      mullvad
+      workstation
       coco-power
     ]);
 
-    home-manager.users.cgeorgii.imports = with self.modules.homeManager; [
-      dotfiles
-      cgeorgii
-      input
-      security
-      sops
-      zsh
-      starship
-      cli
-      btop
-      kitty
-      tmux
-      zellij
-      herdr
-      neovim
-      git
-      jujutsu
-      claude
-      niri
-      noctalia
-      theme
-      files
-      firefox
-      chat
-      spotify
-      desktop-apps
-      games
-    ];
-
     networking.hostName = "coco"; # The codependent computer
 
-    # Bootloader
-    boot.loader.systemd-boot.enable = true;
-    boot.loader.efi.canTouchEfiVariables = true;
     boot.initrd.luks.devices."luks-d80ba783-00e7-4805-b96f-bb0205ee56aa".device =
       "/dev/disk/by-uuid/d80ba783-00e7-4805-b96f-bb0205ee56aa";
 
@@ -79,12 +27,6 @@
 
       # # Browser to use for the captive portal
       # browser = lib.getExe pkgs.firefox;
-    };
-
-    # Steam stuff
-    hardware.graphics = {
-      enable = true;
-      enable32Bit = true;
     };
 
     # Don't suspend when lid is closed (using external monitors)
