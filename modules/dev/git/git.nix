@@ -60,7 +60,9 @@ in
       ];
 
       # git applies pushInsteadOf to the remote's configured URL, not the
-      # insteadOf result, so the SSH forms map to themselves for pushes. The
+      # insteadOf result, so the SSH forms map to themselves for pushes. A
+      # remote's explicit pushurl skips pushInsteadOf and gets insteadOf, so
+      # a pushurl on one of these hosts pushes over HTTPS and is refused. The
       # empty helper drops helpers configured before this one.
       readonly-fetch = lib.mapAttrsToList (host: cfg: {
         url."https://${host}/".insteadOf = ssh-forms host;

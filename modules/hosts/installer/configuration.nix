@@ -62,8 +62,10 @@
           cp -r "$src" "$dots"
           chmod -R u+w "$dots"
           git -C "$dots" init -q -b main
+          # No push URL: the git feature's pushInsteadOf sends pushes over SSH,
+          # and an explicit one would be rewritten back to HTTPS by insteadOf.
+          # [ref:1.6-github-readonly-fetch]
           git -C "$dots" remote add origin https://github.com/cgeorgii/dots.git
-          git -C "$dots" remote set-url --push origin git@github.com:cgeorgii/dots.git
           if [[ -n $rev ]] && git -C "$dots" fetch -q origin \
             && git -C "$dots" cat-file -e "$rev^{commit}" 2>/dev/null; then
             # Point main at the image's commit and leave the files as they
