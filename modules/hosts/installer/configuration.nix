@@ -80,7 +80,9 @@
           nixos-enter --root /mnt -c "chown -R ${user}:users ${home}"
 
           echo "Password for ${user}:"
-          nixos-enter --root /mnt -c "passwd ${user}"
+          until nixos-enter --root /mnt -c "passwd ${user}"; do
+            echo "Try again."
+          done
 
           echo
           echo "Installed. The machine's sops public key, to add to .sops.yaml:"
