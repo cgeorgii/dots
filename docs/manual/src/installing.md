@@ -39,8 +39,12 @@ sudo dd if=result/iso/alethiometer-installer-*.iso of=/dev/sdX bs=4M status=prog
 ## Booting it
 
 1. In the firmware setup (F2 at power-on), turn off Secure Boot: the NixOS
-   image isn't signed for it.
-2. Plug in the stick and pick it from the boot menu (F12 at power-on).
+   image isn't signed for it. It is under Security → Secure Boot →
+   Enforce Secure Boot. With it on, the stick shows in the boot menu but
+   won't boot.
+2. Plug in the stick and pick it from the boot menu (F12 at power-on). A
+   USB-A stick needs an adapter or a USB-A Expansion Card: the firmware
+   may not see a stick behind a dock or a monitor's hub.
 
 The live system logs in as `nixos` without a password.
 
