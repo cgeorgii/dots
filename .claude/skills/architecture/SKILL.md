@@ -6,7 +6,8 @@ user-invocable: true
 
 # Repository Architecture
 
-A flake for the "coco" machine (ThinkPad X1 9th gen), organised with the
+A flake for the "coco" (ThinkPad X1 9th gen) and "alethiometer" (Framework
+Laptop 13, Ryzen AI 300) machines, plus a USB installer for alethiometer, organised with the
 dendritic pattern: every `.nix` file under `modules/` is a flake-parts module,
 loaded automatically by import-tree. `flake.nix` holds only inputs and
 `mkFlake { inherit inputs; } (import-tree ./modules)`.
@@ -31,9 +32,17 @@ no specialArgs.
 ## Layout
 
 - `modules/flake/`: systems, dev shell and pre-commit checks, `flake.modules` support
+- `modules/hosts/workstation.nix`: what every laptop shares: the lists of
+  nixos and homeManager features, home-manager and the boot loader
 - `modules/hosts/coco/`: the nixosConfiguration (`default.nix`), host-only
-  settings and the lists of nixos and homeManager features it uses
-  (`configuration.nix`), and the generated `_hardware-configuration.nix`
+  settings (`configuration.nix`, importing `workstation`), X1 power tuning
+  (`power.nix`) and the generated `_hardware-configuration.nix`
+- `modules/hosts/alethiometer/`: the same shape, with the disk declared for
+  disko (`_disko.nix`: LUKS + btrfs subvolumes), nixos-hardware's
+  `framework-amd-ai-300-series` and a hand-written `_hardware.nix`
+- `modules/hosts/installer/`: `nixosConfigurations.installer`, a minimal ISO
+  with the flake source and `install-alethiometer`
+  (docs/manual/src/installing.md)
 - `modules/system/`: nix settings, base packages, locale, network, security
   (ssh agent, KeePassXC), input (xkb + XCompose), fonts, audio, oom, ...
 - `modules/desktop/`: niri, noctalia, theme (tinty/darkman, GTK/Qt), files (Dolphin)

@@ -2,6 +2,10 @@
 
 [Introduction](introduction.md)
 
+# Machines
+
+- [Installing alethiometer](installing.md)
+
 # The desktop
 
 - [The desktop shell](noctalia.md)

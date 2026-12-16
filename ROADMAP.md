@@ -266,6 +266,34 @@ reach nothing but the VPN endpoint, before and after the tunnel is up; the
 inbox is read-only inside and there is no writable path from the container
 to the host other than the vault; the `dev` container can't reach it.
 
+### 1.7 — A second laptop, alethiometer [tag:1.7-alethiometer-host]
+
+**Kind:** feature
+**Status:** in-progress (alethiometer-installer)
+**Depends on:** none
+
+`alethiometer`, a Framework Laptop 13 (Ryzen AI 9 HX 370), joins `coco` as
+a second host, installed from a USB stick this flake builds.
+
+- **Shared features:** both hosts import the `workstation` module (the
+  feature lists, home-manager, the boot loader); coco keeps its X1 Carbon
+  module, power tuning and hardware configuration to itself.
+- **Disk:** declared with disko: GPT, a 1 GB ESP, and LUKS around btrfs with
+  `@root`, `@nix`, `@home`, `@persist` and `@swap` subvolumes, so wiping
+  root later ([ref:1.1-ephemeral-root]) needs no repartitioning. Nothing
+  is wiped yet.
+- **Installer:** `nixosConfigurations.installer`, a minimal ISO carrying the
+  flake source and `install-alethiometer`, which partitions, installs from
+  the binary cache, makes the machine's sops key and copies the checkout to
+  `~/dots`. How to use it: [file:docs/manual/src/installing.md].
+- **Hardware:** nixos-hardware's `framework-amd-ai-300-series`, plus a
+  hand-written hardware configuration to check against the generated one
+  after the first boot.
+- **After the first boot:** add the machine's age key to `.sops.yaml`.
+
+**Done when:** alethiometer boots from its own disk into the desktop, with
+its nixos-hardware module imported and its secrets decrypted at activation.
+
 ### 3.1 — A program to manage roadmap files [tag:3.1-roadmap-program]
 
 **Kind:** feature

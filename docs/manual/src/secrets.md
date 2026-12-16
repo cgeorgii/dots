@@ -53,6 +53,9 @@ Each encrypted file is readable by two age keys, listed in `.sops.yaml`:
 
 ## Setting up a new machine
 
+A machine installed with `install-alethiometer` already has its key (see
+[Installing alethiometer](installing.md)); start at step 2.
+
 1. Create the machine's key:
 
    ```sh
