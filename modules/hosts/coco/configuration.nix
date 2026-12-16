@@ -10,7 +10,10 @@
     ++ (with self.modules.nixos; [
       workstation
       coco-power
+      dev-vms
     ]);
+
+    home-manager.users.cgeorgii.imports = [ self.modules.homeManager.dev-vms ];
 
     networking.hostName = "coco"; # The codependent computer
 

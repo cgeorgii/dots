@@ -1,4 +1,5 @@
-Match exec "ssh-keepassxc-unlock %r@%n"
+# Not for the dev VMs: herdr reconnects to them often, so no notifications
+Match originalhost "*,!vm-*" exec "ssh-keepassxc-unlock %r@%n"
 
 Host gitlab.haskell.org
     HostName gitlab.haskell.org
@@ -12,3 +13,18 @@ Host github.com
     HostName ssh.github.com
     Port 443
     HostKeyAlias github.com
+
+# Development VMs on coco's loopback, ports from
+# [file:modules/system/dev-vms/dev-vms.nix]. Their key is in KeePassXC
+# without confirmation, since herdr reconnects often; it opens nothing but
+# these VMs. [ref:1.2-agent-vms]
+Host vm-personal
+    Port 2201
+Host vm-work
+    Port 2202
+Host vm-*
+    HostName 127.0.0.1
+    User cgeorgii
+    # [file:modules/system/dev-vms/dev-vm.pub]
+    IdentityFile ~/dots/modules/system/dev-vms/dev-vm.pub
+    IdentitiesOnly yes

@@ -27,6 +27,10 @@
       ca = "${./work-ca.crt}";
       cert = "${./work.crt}";
       key = config.sops.secrets.vpn-work-key.path;
+      # A fixed name, so the work VM's firewall rule can allow only this
+      # tunnel [file:modules/system/dev-vms/dev-vms.nix]
+      dev = "tun-work";
+      dev-type = "tun";
       cipher = "AES-256-GCM";
       auth = "SHA512";
       reneg-seconds = 0;

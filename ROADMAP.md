@@ -41,6 +41,9 @@ Triaging gives a finding an ID and moves it under its area, or deletes it.
 
 - GTK 4 stays dark in light mode: Home Manager's `gtk4.theme` writes a static
   `~/.config/gtk-4.0/gtk.css` importing `Gruvbox-Dark`, which darkman never swaps.
+- systemd-resolved runs after all: `services.mullvad-vpn` enables it, so
+  `/etc/resolv.conf` points at `127.0.0.53`, while `modules/system/network.nix`
+  says it is deliberately off. Disable it, or fix the comment.
 
 ## Items
 
@@ -88,102 +91,88 @@ whether it's worth it, and how, before changing the disk.
 chosen (or the idea is dropped, with the reason), and if it goes ahead, the
 migration is split into its own items.
 
-### 1.2 — Ephemeral containers for coding agents [tag:1.2-agent-containers]
+### 1.2 — Development VMs for coding agents [tag:1.2-agent-vms]
 
 **Kind:** feature
-**Status:** open
+**Status:** in-progress (main)
 **Depends on:** none
 
-A locked-down environment, `dev`, where a coding agent runs without access
-to the main account, to escalation paths or to undeclared persistent state.
-The container setup is a reusable module, so the clean room
-([ref:1.5-clean-room]) is built on the same base with its own policy.
+All development happens in VMs, `personal` and `work`, where coding agents
+run without access to the main account, to escalation paths or to
+undeclared persistent state. Each VM is a herdr machine, so a space opened
+on it runs its tabs, splits and agents inside the VM. The VM setup is a
+reusable module, so the clean room ([ref:1.5-clean-room]) can be built on
+the same base with its own policy.
 
-- **Containers, not host users:** declarative NixOS containers
-  (`containers.agent-<name>`) with `ephemeral = true` (tmpfs root, wiped on
-  container stop and on reboot), `privateNetwork = true`, and `privateUsers`
-  with a fixed UID range per container, so even container root maps to an
-  unprivileged host UID. Host users were rejected: they share loopback,
-  `/tmp`, the process list and the host's nix-daemon.
-- **Whitelist:** persistent paths are `bindMounts` from
-  `/persist/agents/<name>/`, empty at first. Bind-mounted paths must be owned
-  by the mapped UID. If [ref:1.1-ephemeral-root] goes ahead, `/persist/agents`
-  joins its persistence set.
-- **Inside `dev`:** one non-root user with a locked password, no wheel, no
-  sudo, no container runtime. Packages: claude-code, direnv with nix-direnv,
-  tmux, git, gh, ripgrep, fd, jq, curl and a plain editor.
-- **Own nix-daemon on an overlay store:** the host's daemon is not shared,
-  because fixed-output derivations would let a container reach any URL from
-  the host's network, bypassing [ref:1.4-egress-prompt-proxy]. Each container
-  runs its own daemon on a `local-overlay` store (experimental feature
-  `local-overlay-store`): the host's `/nix/store` is the read-only lower
-  layer and `/persist/agents/<name>/nix` the writable upper layer, combined
-  with OverlayFS. Its builders run in the container's network namespace. The
-  upper layer persists only as a cache and needs occasional GC. Fallback if
-  the overlay store proves unreliable: an empty container store with the
-  system closure registered at start (`closureInfo` + `nix-store --load-db`)
-  and the host's store served by harmonia, signed by a host-only key, as the
-  first substituter. The host never trusts a container's store.
-- **Attaching:** a host script, `agent <name>`, starts the container if
-  needed and runs `machinectl shell <user>@agent-<name>` into
-  `tmux new -A -s main`.
-- **Limits:** `MemoryMax`, `CPUQuota` and `TasksMax` on each container's
-  unit, so a runaway agent can't OOM the desktop session.
-- **Kernel sysctls** on the host: `kptr_restrict=2`,
-  `kernel.unprivileged_bpf_disabled=1`, `perf_event_paranoid=3`
-  (`ptrace_scope=1` and `dmesg_restrict=1` are already set).
+- **VMs, not containers:** microvm.nix VMs under QEMU, declared on coco
+  (`microvm.vms.<name>`) and run as `microvm@<name>.service`. They don't
+  share coco's kernel, unlike the NixOS containers this item first planned.
+  Host users were rejected earlier for sharing loopback, `/tmp`, the process
+  list and the host's nix-daemon.
+- **One per kind of work:** `personal` and `work`, each started on demand,
+  not at boot: 31 GB of RAM fits one or two at a time beside the desktop.
+  vCPUs and memory are the VM's own, so a runaway agent can't OOM the
+  desktop session.
+- **Whitelist:** the root filesystem is wiped on every start. What persists
+  is `/home` on a disk image under `/var/lib/microvms/<name>/`, which also
+  holds sshd's host keys.
+- **Code lives in the VM:** repositories are cloned inside, never shared
+  from coco, so an agent can't write into a host checkout. Commits leave
+  only when coco fetches them over ssh (`git fetch vm-personal`) and pushes
+  them after review. No VM holds a credential that can push anywhere.
+- **Fetch tokens:** each VM gets only the read-only token of its own forge,
+  from [ref:1.6-github-readonly-fetch]: GitHub for `personal`, the work
+  GitLab for `work`. sops-nix decrypts it on coco, QEMU passes it in as a
+  systemd credential, and git in the VM uses it the same way coco does.
+- **Claude Code** logs in once per VM. The login is kept with `/home`.
+- **Inside:** one user with coco's UID and a locked password, no wheel, no
+  sudo, sshd with only a dedicated key (in KeePassXC, no confirmation), and
+  the shared features: zsh, neovim, git, jujutsu, Claude Code and `hc`
+  (herdr-core from the same nixpkgs as coco). `~/dots` is shared read-only, so hot-reloaded dotfiles
+  resolve, and editing them is not possible from inside.
+- **Nix:** the VM reads coco's `/nix/store` through virtiofs as the lower
+  layer of an overlay, with its own nix-daemon, so builds and fixed-output
+  fetches run in the VM's network. The writable layer is a disk image,
+  recreated on every start: microvm.nix's database forgets paths built in it
+  after a reboot, so keeping it would only collect orphans.
+- **Network:** QEMU user networking. sshd is forwarded to `127.0.0.1` on
+  coco only. Each VM's QEMU runs as its own user, `microvm-<name>`, so its
+  traffic is that user's sockets on coco. The work VM's may leave only
+  through the work VPN's `tun-work` (a full tunnel) and loopback, which
+  carries ssh and DNS through coco's resolver; coco's firewall rejects the
+  rest, so with the VPN down, or Mullvad up instead, the work VM is offline.
+- **Attaching:** `dev-vm <name> [folder]` on coco starts the VM if needed,
+  registers it with `hc` and opens a herdr space on it. Lanes are to run as
+  herdr tabs there; holo's `tools/lane` still uses zellij.
 
-**Done when:** `agent dev` attaches to tmux in its container; files outside the whitelist are gone after a container restart
-and after a reboot; the agent user can't become root, and container root is
-an unprivileged UID on the host; `nix develop` and direnv work inside, with
-host store paths available without copying and builds running in the
-container's network namespace.
-
-### 1.3 — Agent tokens through sops-nix [tag:1.3-agent-secrets]
-
-**Kind:** feature
-**Status:** open
-**Depends on:** [ref:1.2-agent-containers]
-
-The `dev` agent needs a GitHub token to push and open PRs, and a Claude Code
-token so an ephemeral container doesn't need a login after every start. The
-clean room ([ref:1.5-clean-room]) gets no GitHub token; its only secret is
-the VPN profile and credentials.
-
-- **GitHub:** a fine-grained personal access token for `dev`, limited
-  to selected repositories, with `Contents: RW`, `Pull requests: RW`,
-  `Metadata: R` and an expiry date. Branch rulesets on those repositories
-  keep the default branch protected, so a token can push branches and open
-  PRs but not push to `main`. The token's scope is the real protection:
-  whatever the agent can read, it can exfiltrate.
-- **Claude Code:** a long-lived token from `claude setup-token`, provided as
-  `CLAUDE_CODE_OAUTH_TOKEN`.
-- **Delivery:** sops-nix with a dedicated age key at
-  `/var/lib/sops-nix/key.txt` (sshd isn't enabled, so there is no host key to
-  derive one from; the key joins the persistence set if
-  [ref:1.1-ephemeral-root] goes ahead). Secrets decrypt to `/run/secrets/`,
-  owned by the container's mapped UID, mode `0400`, never in the store, and
-  are bind-mounted read-only into their container. Inside, `GH_TOKEN` is
-  read from the file and git uses `gh auth git-credential`.
-
-**Done when:** encrypted secrets are in the repository; each container sees
-only its own tokens; `gh pr create` and `git push` to a branch work from
-inside `dev` and a push to a protected branch is rejected; Claude Code
-starts logged in after a container restart.
+**Done when:** `dev-vm personal ~/code/holo` opens a herdr space whose
+Claude Code runs in the VM; files outside `/home` are gone after a VM
+restart; the VM's user can't become root; coco's home is not visible
+inside except `~/dots`, read-only; `nix develop` and direnv work inside, with
+coco's store paths available without copying; `git fetch` of a private
+repository works inside with the VM's own token, and `git fetch vm-personal`
+on coco brings commits out; the work VM reaches the internet with the work
+VPN up and nothing at all with it down.
 
 ### 1.4 — An egress proxy that prompts per host [tag:1.4-egress-prompt-proxy]
 
 **Kind:** feature
 **Status:** open
-**Depends on:** [ref:1.2-agent-containers]
+**Depends on:** [ref:1.2-agent-vms]
 
 Network access from the `dev` container is approved per hostname, with a
 prompt on the desktop like the one for SSH key use.
 
+- **Since [ref:1.2-agent-vms] moved to VMs:** the plan below assumes a
+  container behind a veth link. The VMs use QEMU user networking, but each
+  VM's QEMU runs as its own user, so coco's firewall already tells them apart
+  by owner: 1.2 uses that to keep the work VM on the VPN. A proxy fits the
+  same way: allow a VM's user only to the proxy's port on loopback. Tools
+  that ignore `HTTPS_PROXY` then fail, as below.
 - **Enforcement:** each container's firewall allows only the proxy's port on
   the host side of its veth link, plus DNS if needed. `HTTPS_PROXY` and
   `HTTP_PROXY` are set inside; tools that ignore them can't connect at all.
-  The container's nix-daemon (see [ref:1.2-agent-containers]) is behind the
+  The container's nix-daemon (see [ref:1.2-agent-vms]) is behind the
   same rule.
 - **Per hostname, not per IP:** the proxy reads the host from the
   `CONNECT host:port` line, so it needs no TLS interception, and CDN-hosted
@@ -209,12 +198,12 @@ connection that bypasses the proxy fails.
 
 **Kind:** feature
 **Status:** open
-**Depends on:** [ref:1.2-agent-containers], [ref:1.3-agent-secrets]
+**Depends on:** [ref:1.2-agent-vms]
 
 `acid-helmet` is a container for working on sensitive data on a remote
 system reached over a Sophos VPN. Data goes in, and nothing comes out except
 over that VPN. It is built on the container module from
-[ref:1.2-agent-containers], with the opposite threat model: what matters is
+[ref:1.2-agent-vms], with the opposite threat model: what matters is
 that the data can't leak, to the internet, to the `dev` container or to the
 rest of the desktop.
 
@@ -227,7 +216,8 @@ rest of the desktop.
   still open: check what the user portal offers. Either way the client runs
   inside the container as container root (with a TUN device,
   `enableTun = true`, for OpenVPN); the agent user can't read its
-  credentials. Profile and credentials come from [ref:1.3-agent-secrets].
+  credentials. Profile and credentials are sops secrets, passed in the way
+  [ref:1.2-agent-vms] passes fetch tokens.
 - **One-time password:** the VPN almost certainly requires one, so it can't
   start unattended. `agent acid-helmet` asks for the code, along with the
   vault passphrase, through `systemd-ask-password`, and starts the VPN with
@@ -245,7 +235,7 @@ rest of the desktop.
   later, but that means allowing `api.anthropic.com` and sending the data
   to Anthropic's API, which has to be acceptable for the data in question.
 - **Nix:** the container's own daemon on the overlay store, as in
-  [ref:1.2-agent-containers], with no substituter beyond the host's store
+  [ref:1.2-agent-vms], with no substituter beyond the host's store
   and no network for builds. Tools are built on the host and come in through
   the lower layer.
 - **Vault:** the persistent workspace is encrypted separately from the
@@ -294,6 +284,54 @@ a second host, installed from a USB stick this flake builds.
 
 **Done when:** alethiometer boots from its own disk into the desktop, with
 its nixos-hardware module imported and its secrets decrypted at activation.
+
+### 1.8 — Post-quantum keys [tag:1.8-post-quantum-keys]
+
+**Kind:** chore
+**Status:** open
+**Depends on:** none
+
+Move the keys this configuration uses to hybrid post-quantum algorithms,
+following the NSA's December 2026 advisory to speed up the transition. A
+hybrid (a post-quantum algorithm with X25519 or Ed25519) stays secure if
+either half holds, which matters since the advisory reportedly followed
+research on lattice-based schemes, the family ML-KEM and ML-DSA belong to.
+
+Already post-quantum: ssh key exchange (`mlkem768x25519-sha256` is
+OpenSSH 10.6's first choice, on coco and in the VMs) and the dev VMs' sshd
+host keys (`ssh-mldsa44-ed25519`, [ref:1.2-agent-vms]).
+
+In order of urgency:
+
+- **sops recipients, first:** the repository is public, so the ciphertext of
+  every secret is published, and `.sops.yaml` encrypts to three X25519 age
+  keys (mine, coco's and alethiometer's). Someone recording them now can
+  decrypt them once X25519 falls. Make all three hybrid with `age-keygen -pq`
+  (ML-KEM-768 + X25519) and re-encrypt with `sops updatekeys`. sops 3.13.3
+  encrypts to and decrypts with `age1pq1…` keys (checked with a throwaway
+  key); check that sops-nix's `sops-install-secrets` does too before
+  switching the machines' keys.
+  Re-encrypting doesn't reach ciphertext already in git history, so rotate
+  the secrets themselves afterwards: the read-only GitHub and GitLab tokens
+  ([ref:1.6-github-readonly-fetch]) and the work VPN key, which the Sophos
+  portal reissues.
+- **SSH keys in KeePassXC:** the GitHub key, the gitlab.haskell.org key and
+  the dev VM key become `ssh-mldsa44-ed25519`. Blocked on KeePassXC: 2.8.0
+  rejects the type, and support is an open pull request,
+  [keepassxc#13522](https://github.com/keepassxreboot/keepassxc/pull/13522),
+  milestone 2.8.1. Also check that GitHub and gitlab.haskell.org accept the
+  type before replacing their keys. Signatures can't be harvested now and
+  forged later, so this is less urgent than the secrets.
+- **Mullvad:** turn on its quantum-resistant tunnel option for WireGuard,
+  declaratively if the module allows it.
+- **Work VPN:** its OpenVPN key exchange is the Sophos server's choice. Ask
+  work IT whether it supports a post-quantum group.
+
+**Done when:** every file under sops is encrypted only to `age1pq1…`
+recipients and the secrets it held before are rotated; both laptops decrypt
+them at activation; the ssh keys in KeePassXC are `ssh-mldsa44-ed25519` and
+the old ones are removed from GitHub and gitlab.haskell.org; Mullvad's
+tunnel is quantum-resistant; the work VPN's answer is recorded here.
 
 ### 3.1 — A program to manage roadmap files [tag:3.1-roadmap-program]
 

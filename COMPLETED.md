@@ -6,6 +6,28 @@ final status (`done` or `dropped: <reason>`). Conventions are in
 
 ## Items
 
+### 1.3 — Agent tokens through sops-nix [tag:1.3-agent-secrets]
+
+**Kind:** feature
+**Status:** dropped: superseded by [ref:1.6-github-readonly-fetch] and [ref:1.2-agent-vms]
+**Depends on:** [ref:1.2-agent-vms]
+
+The plan was a fine-grained GitHub token per agent container that could push
+branches and open PRs, plus a long-lived Claude Code token from
+`claude setup-token`, both delivered through sops-nix.
+
+- Agents no longer push: coco fetches their commits from the VM and pushes
+  after review, so no write token is needed.
+- Read-only fetch tokens per forge landed in
+  [ref:1.6-github-readonly-fetch]; the VMs reuse them, one forge each.
+- Claude Code logs in once per VM, and the login persists with the VM's
+  `/home`, so no long-lived token is needed either.
+
+**Done when:** encrypted secrets are in the repository; each container sees
+only its own tokens; `gh pr create` and `git push` to a branch work from
+inside `dev` and a push to a protected branch is rejected; Claude Code
+starts logged in after a container restart.
+
 ### 1.6 — Fetch GitHub over HTTPS with a read-only token [tag:1.6-github-readonly-fetch]
 
 **Kind:** feature

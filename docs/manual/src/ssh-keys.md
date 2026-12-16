@@ -92,7 +92,7 @@ key, then delete it from `~/.ssh` once `ssh-add -l` lists it.
 Each use of the key asks for confirmation. That only means something if the
 dialog is rare, but lazygit fetches in the background, and a fetch from a
 `git@github.com:` remote needs a signature. So for each host listed in
-`readonly-hosts` in `modules/dev/git/git.nix`, git reads over HTTPS and only
+`git-readonly-hosts` in `modules/dev/git/git.nix`, git reads over HTTPS and only
 pushes over SSH. Hosts not in the list are left alone and use SSH for
 everything.
 
@@ -167,7 +167,7 @@ Pick an expiry and note it in the token's KeePassXC entry.
 
    For GitHub, the username is `x-access-token` instead.
 
-3. For a new host, add it to `readonly-hosts` in `modules/dev/git/git.nix`
+3. For a new host, add it to `git-readonly-hosts` in `modules/dev/git/git.nix`
    with the username from the previous section:
 
    ```nix

@@ -66,3 +66,9 @@ Compare its other directives with `_vpn.nix`, rebuild, and delete the export.
 Mullvad runs its own daemon, not a NetworkManager connection, and its
 firewall blocks traffic that bypasses its tunnel. Disconnect Mullvad before
 bringing up the work tunnel.
+
+## The work VM
+
+The tunnel's interface is always `tun-work`. The work development VM may
+reach the network only through it, so start the tunnel before working there
+([Development VMs](dev-vms.md#network)).

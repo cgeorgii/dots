@@ -1,32 +1,65 @@
+{ lib, config, ... }:
+
 let
-  # Hosts whose fetches go over HTTPS with a read-only token, while pushes stay
-  # on SSH and keep KeePassXC's confirmation. Each token is the sops file
-  # ro-tokens/<host>.sops; `username` is what the host expects beside a
-  # token. Why, and how to add a host, in
-  # [file:docs/manual/src/ssh-keys.md] [ref:1.6-github-readonly-fetch]
-  readonly-hosts = {
+  readonly-hosts = config.git-readonly-hosts;
+
+  # A host's token: committed encrypted, decrypted by sops-nix for `owner`.
+  sops-secret = host: owner: {
+    sopsFile = ./ro-tokens + "/${host}.sops";
+    format = "binary";
+    inherit owner;
+    mode = "0400";
+  };
+
+  secret-name = host: "git-ro-token/${host}";
+
+  # Which hosts this machine fetches with a token, and where its token file
+  # is: coco has every one from sops, a dev VM only its own forge's.
+  token-files-option = {
+    options.git-ro-tokens = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      description = ''
+        Read-only token file per host of `git-readonly-hosts`. The home git
+        feature fetches over HTTPS only from the hosts listed here.
+      '';
+    };
+  };
+in
+{
+  options.git-readonly-hosts = lib.mkOption {
+    type = lib.types.attrsOf lib.types.raw;
+    description = ''
+      Hosts whose fetches go over HTTPS with a read-only token, while pushes
+      stay on SSH and keep KeePassXC's confirmation: `username` is what the
+      host expects beside a token, `sopsSecret owner` the sops-nix secret of
+      the token, readable by `owner`. Features read it as
+      `config.git-readonly-hosts` from the flake scope.
+    '';
+  };
+
+  # Why, and how to add a host, in [file:docs/manual/src/ssh-keys.md]
+  # [ref:1.6-github-readonly-fetch]
+  config.git-readonly-hosts = lib.mapAttrs (host: cfg: cfg // { sopsSecret = sops-secret host; }) {
     "github.com".username = "x-access-token";
     "gitlab.helmsauer-it-solutions.org".username = "oauth2";
   };
 
-  secret = host: "git-ro-token/${host}";
-in
-{
-  flake.modules.nixos.git =
-    { lib, ... }:
+  config.flake.modules.nixos.git-ro-tokens = token-files-option;
+
+  config.flake.modules.nixos.git =
+    { config, lib, ... }:
     {
+      imports = [ token-files-option ];
+
       sops.secrets = lib.mapAttrs' (
-        host: _:
-        lib.nameValuePair (secret host) {
-          sopsFile = ./ro-tokens + "/${host}.sops";
-          format = "binary";
-          owner = "cgeorgii";
-          mode = "0400";
-        }
+        host: cfg: lib.nameValuePair (secret-name host) (cfg.sopsSecret "cgeorgii")
       ) readonly-hosts;
+
+      git-ro-tokens = lib.mapAttrs (host: _: config.sops.secrets.${secret-name host}.path) readonly-hosts;
     };
 
-  flake.modules.homeManager.git =
+  config.flake.modules.homeManager.git =
     {
       pkgs,
       lib,
@@ -59,19 +92,33 @@ in
         "ssh://git@${host}/"
       ];
 
-      # git applies pushInsteadOf to the remote's configured URL, not the
-      # insteadOf result, so the SSH forms map to themselves for pushes. A
-      # remote's explicit pushurl skips pushInsteadOf and gets insteadOf, so
-      # a pushurl on one of these hosts pushes over HTTPS and is refused. The
-      # empty helper drops helpers configured before this one.
-      readonly-fetch = lib.mapAttrsToList (host: cfg: {
+      fetch-over-https = host: {
         url."https://${host}/".insteadOf = ssh-forms host;
+      };
+
+      # git applies pushInsteadOf to the remote's configured URL, not the
+      # insteadOf result, so the SSH forms map to themselves. A remote's
+      # explicit pushurl skips pushInsteadOf and gets insteadOf, so a pushurl
+      # on one of these hosts pushes over HTTPS and is refused.
+      push-over-ssh = host: {
         url."git@${host}:".pushInsteadOf = ssh-forms host ++ [ "https://${host}/" ];
+      };
+
+      # The empty helper drops helpers configured before this one.
+      authenticate-with = host: token-file: {
         credential."https://${host}".helper = [
           ""
-          "${lib.getExe git-ro-credential} ${osConfig.sops.secrets.${secret host}.path} ${cfg.username}"
+          "${lib.getExe git-ro-credential} ${token-file} ${readonly-hosts.${host}.username}"
         ];
-      }) readonly-hosts;
+      };
+
+      readonly-fetch = lib.concatLists (
+        lib.mapAttrsToList (host: token-file: [
+          (fetch-over-https host)
+          (push-over-ssh host)
+          (authenticate-with host token-file)
+        ]) osConfig.git-ro-tokens
+      );
     in
     {
       home.file.".gitignore".source = link-dotfile ./gitignore;
