@@ -1,9 +1,10 @@
 # Noctalia, the `noctalia` desktop shell [ref:2.1-noctalia-shell]
 #
 # Hot-reloaded. Noctalia merges every *.toml in ~/.config/noctalia in name
-# order: this file, style.toml (font, from Nix) and tinty.toml (mode and
-# wallpaper, from tinty-render). Changes made in its Settings window go to
-# settings.toml beside this file (linked from ~/.local/state/noctalia), which
+# order: this file, shared.toml (settings shared by every host), style.toml
+# (font, from Nix) and tinty.toml (mode and wallpaper, from tinty-render).
+# Changes made in its Settings window go to the host's file in settings/
+# beside this file (linked from ~/.local/state/noctalia/settings.toml), which
 # loads last and wins over all of them.
 # Reference: https://docs.noctalia.dev/noctalia/configuration/
 

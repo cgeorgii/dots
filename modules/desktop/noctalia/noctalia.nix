@@ -10,6 +10,7 @@ in
     {
       pkgs,
       lib,
+      osConfig,
       link-dotfile,
       ...
     }:
@@ -21,11 +22,12 @@ in
 
       # Every *.toml here is merged in name order and hot-reloaded. tinty-render
       # writes tinty.toml (mode and wallpaper) and palettes/tinty.json.
-      # What the Settings window saves. Noctalia writes through the link, so
-      # changes made in the GUI land in the checkout and show up in git.
-      # `force` replaces the regular file it creates on first start.
+      # What the Settings window saves, one file per host. Noctalia writes
+      # through the link, so changes made in the GUI land in the checkout and
+      # show up in git. `force` replaces the regular file it creates on first
+      # start.
       xdg.stateFile."noctalia/settings.toml" = {
-        source = link-dotfile ./settings.toml;
+        source = link-dotfile ./settings/${osConfig.networking.hostName}.toml;
         force = true;
       };
 
@@ -35,6 +37,7 @@ in
 
       xdg.configFile = {
         "noctalia/config.toml".source = link-dotfile ./config.toml;
+        "noctalia/shared.toml".source = link-dotfile ./shared.toml;
         # The font follows the shared style [ref:shared-style]
         "noctalia/style.toml".text = ''
           [shell]

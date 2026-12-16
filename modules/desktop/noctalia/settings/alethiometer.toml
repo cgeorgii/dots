@@ -1,63 +1,6 @@
+# What noctalia's Settings window saves on alethiometer, over shared.toml
+
 config_version = 20
-
-[bar.main]
-background_opacity = 0.0
-border = "primary"
-capsule = true
-concave_edge_corners = false
-end = [ "notifications", "spacer_4", "group:g2", "spacer_3", "group:g3", "spacer_2", "group:g1" ]
-margin_ends = 40
-start = [ "taskbar" ]
-thickness = 35
-
-    [[bar.main.capsule_group]]
-    accordion = false
-    accordion_direction = "end"
-    border = "primary"
-    border_width = 1.0
-    enabled = true
-    fill = "surface_container_low"
-    id = "g1"
-    members = [ "theme", "network", "session" ]
-    opacity = 1.0
-    padding = 10.0
-
-    [[bar.main.capsule_group]]
-    accordion = false
-    accordion_direction = "end"
-    border = "primary"
-    border_width = 1.0
-    enabled = true
-    fill = "surface_container_low"
-    id = "g2"
-    members = [ "cpu", "memory", "temp", "board_temp", "battery" ]
-    opacity = 1.0
-    padding = 10.0
-
-    [[bar.main.capsule_group]]
-    accordion = false
-    accordion_direction = "end"
-    border = "primary"
-    border_width = 1.0
-    enabled = true
-    fill = "surface_container"
-    id = "g3"
-    members = [ "tray", "bluetooth", "volume" ]
-    opacity = 1.0
-    padding = 10.0
-
-[battery]
-warning_threshold = 15
-
-[dock]
-background_opacity = 0.79999998211860657
-smart_auto_hide = true
-
-[hot_corners]
-enabled = true
-
-[lockscreen]
-fingerprint = false
 
 [lockscreen_widgets]
 enabled = false
@@ -164,11 +107,11 @@ widget_order = [
     [lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
     box_height = 196.0
     box_width = 810.0
-    cx = 768.0
+    cx = 720.0
     cy = 778.0
     output = "eDP-1"
     placement_height = 960.0
-    placement_width = 1536.0
+    placement_width = 1440.0
     rotation = 0.0
     type = "login_box"
 
@@ -189,47 +132,3 @@ widget_order = [
         show_session_buttons = true
         show_unlock_hint = true
         show_weather = true
-
-[plugins]
-enabled = [ "cgeorgii/sensor" ]
-
-[shell]
-password_style = "random"
-
-[system.monitor]
-cpu_temp_activity_threshold = 70
-cpu_temp_critical_threshold = 90
-
-[theme]
-community_palette = "Paradise"
-
-[widget.clock]
-capsule_border = "primary"
-capsule_fill = "surface_container_low"
-capsule_padding = 10
-
-[widget.network]
-show_label = false
-
-[widget.spacer_2]
-type = "spacer"
-
-[widget.spacer_3]
-type = "spacer"
-
-[widget.spacer_4]
-type = "spacer"
-
-[widget.taskbar]
-capsule = true
-capsule_border = "primary"
-capsule_padding = 7
-capsule_radius = "auto"
-empty_color = "on_surface_variant"
-group_by_workspace = true
-hide_empty_workspaces = true
-icon_scale = 1.5000000000000002
-inactive_opacity = 0.51000000000000001
-occupied_color = "on_surface_variant"
-show_glyph = false
-workspace_group_capsule = false
