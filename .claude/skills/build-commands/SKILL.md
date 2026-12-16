@@ -8,9 +8,11 @@ user-invocable: true
 
 ## NixOS Operations
 
-- **Rebuild system**: `sudo nixos-rebuild switch --flake ~/dots#coco`
-  (plain `sudo nixos-rebuild switch` also works: it follows the
-  `/etc/nixos/flake.nix` symlink to `~/dots`)
+- **Hosts**: `coco` and `alethiometer`; the examples use coco, substitute
+  the current host (`hostname`)
+- **Rebuild system**: `sudo nixos-rebuild switch --flake ~/dots` (the
+  `nixos-update` alias), which builds the configuration named after the
+  hostname
 - **Build without switching**: `nix build .#nixosConfigurations.coco.config.system.build.toplevel`
 - **Compare with the running system**: `nix store diff-closures /run/current-system ./result`
 - **Build the home-manager generation**: `nix build .#nixosConfigurations.coco.config.home-manager.users.cgeorgii.home.activationPackage`

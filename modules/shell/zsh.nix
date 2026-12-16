@@ -117,8 +117,8 @@
 
         shellAliases = {
           # [[ NIX ]]
-          nixos-update = "sudo nixos-rebuild switch";
-          nixos-link = "sudo ln -s /home/cgeorgii/dots/* /etc/nixos";
+          # Builds the configuration named after the hostname
+          nixos-update = "sudo nixos-rebuild switch --flake ~/dots";
 
           # [[ GIT ]]
           git = "hub";
