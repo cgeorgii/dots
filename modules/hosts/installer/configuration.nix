@@ -101,9 +101,9 @@
         inherit (target.nix.settings) substituters trusted-public-keys;
       };
 
-      # The minimal image has wpa_supplicant; nmtui is friendlier for wifi.
+      # nmtui is friendlier for wifi than wpa_cli. NetworkManager drives the
+      # image's wpa_supplicant over D-Bus, so wireless stays enabled.
       networking.networkmanager.enable = true;
-      networking.wireless.enable = lib.mkForce false;
 
       environment.systemPackages = [
         install-alethiometer
