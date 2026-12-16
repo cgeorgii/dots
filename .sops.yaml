@@ -2,9 +2,11 @@
 keys:
   - &cgeorgii age17lq3mxer32xxehkpn2rqh9cyadsdl997dg6a5eqdd00kslwh0c9smjsdld
   - &coco age18wq5vplkccd63av3n283zuqhymy5rqpfvj3euatd0r0pqet4sqhs4rvhtg
+  - &alethiometer age1ng6gm3qeut8qcpkrtvpqzalfs8c9r773runvu2g7ffrjmppqmdlq0w50xy
 creation_rules:
   - path_regex: \.sops$
     key_groups:
       - age:
           - *cgeorgii
           - *coco
+          - *alethiometer

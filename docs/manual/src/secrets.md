@@ -5,16 +5,18 @@ committed encrypted with [sops](https://github.com/getsops/sops) and decrypted
 by sops-nix into `/run/secrets/` when the configuration activates. They never
 reach `/nix/store`.
 
-Each encrypted file is readable by two age keys, listed in `.sops.yaml`:
+Each encrypted file is readable by my age key and each machine's, listed in
+`.sops.yaml`:
 
 - **Mine**, for creating and editing secrets. It lives only in KeePassXC, in
   the password field of the `sops age key` entry. `SOPS_AGE_KEY_CMD` points
   sops at `sops-age-key`, which asks for the database password in a dialog
   and reads the entry with `keepassxc-cli`, so each sops command asks once.
   Without this key, and with the machine gone, nothing can be decrypted.
-- **The machine's**, in `/var/lib/sops-nix/key.txt`, for decrypting at
-  activation. It is made by hand once per install, and stays in plain text
-  since nobody is there to unlock anything at boot.
+- **Each machine's** (coco, alethiometer), in `/var/lib/sops-nix/key.txt`,
+  for decrypting at activation. It is made once per install, by hand or by
+  `install-alethiometer`, and stays in plain text since nobody is there to
+  unlock anything at boot.
 
 `sops` and `age` are in the dev shell.
 
